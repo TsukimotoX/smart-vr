@@ -1,4 +1,6 @@
 import json
+import math
+import time
 import sqlite3
 from contextlib import closing
 from PySide6.QtCore import QTimer, QSettings
@@ -17,6 +19,8 @@ class Dashboard(QWidget):
         self.mqtt = None
         self.buffer = b""
         self.devices = {}
+        self.demoSequence = 0
+        self.demoStart = 0
         self.settings = QSettings("SmartVR", "SmartVR")
 
         layout = QVBoxLayout(self)
@@ -43,6 +47,13 @@ class Dashboard(QWidget):
         self.mqttEnabled = QCheckBox("Публиковать через MQTT")
         self.mqttEnabled.toggled.connect(self.toggleMqtt)
         layout.addWidget(self.mqttEnabled)
+
+        self.mqttStatus = QLabel("MQTT выключен")
+        layout.addWidget(self.mqttStatus)
+
+        self.demoEnabled = QCheckBox("Демонстрационные данные (симуляция, без устройства)")
+        self.demoEnabled.toggled.connect(self.toggleDemo)
+        layout.addWidget(self.demoEnabled)
 
         self.status = QLabel("USB не подключён")
         layout.addWidget(self.status)
@@ -103,6 +114,7 @@ class Dashboard(QWidget):
                 raise ValueError("Выберите COM-порт приёмника.")
 
             self.connection = serial.Serial(port, 115200, timeout=0)
+            self.demoEnabled.setChecked(False)
             self.settings.setValue("serial/port", port)
             self.buffer = b""
             self.devices.clear()
@@ -121,7 +133,37 @@ class Dashboard(QWidget):
         self.connectButton.setText("Подключить USB")
         self.status.setText("USB не подключён")
 
+    def toggleDemo(self, enabled):
+        if enabled:
+            self.disconnectDevice()
+            self.devices.clear()
+            self.table.setRowCount(0)
+            self.demoSequence = 0
+            self.demoStart = time.monotonic_ns()
+            self.status.setText("ДЕМО: искусственные данные, не показания BMI160")
+        elif self.connection is None:
+            self.status.setText("USB не подключён")
+
     def readPackets(self):
+        if self.mqtt is not None:
+            self.mqttStatus.setText("MQTT подключён" if self.mqtt.is_connected() else "MQTT: ожидание брокера")
+        else:
+            self.mqttStatus.setText("MQTT выключен")
+
+        if self.demoEnabled.isChecked():
+            elapsed = (time.monotonic_ns() - self.demoStart) // 1000
+            phase = elapsed / 1000000
+            self.showPacket({
+                "uid": "DEMO-IMU",
+                "sequence": self.demoSequence,
+                "timestamp_us": elapsed,
+                "accel": [math.sin(phase), 0.0, 9.80665],
+                "gyro": [0.0, math.cos(phase) * 0.2, 0.0],
+                "simulated": True
+            })
+            self.demoSequence += 1
+            return
+
         if self.connection is None:
             return
 
@@ -140,30 +182,34 @@ class Dashboard(QWidget):
 
             try:
                 packet = json.loads(line[len(b"SMARTVR "):])
-                uid = packet["uid"]
-                values = [
-                    uid, packet["sequence"], packet["timestamp_us"],
-                    *packet["accel"], *packet["gyro"]
-                ]
-                if not isinstance(uid, str) or len(values) != 9:
-                    continue
-
-                if uid not in self.devices:
-                    self.devices[uid] = self.table.rowCount()
-                    self.table.insertRow(self.devices[uid])
-
-                for column, value in enumerate(values):
-                    item = QTableWidgetItem(f"{value:.3f}" if isinstance(value, float) else str(value))
-                    self.table.setItem(self.devices[uid], column, item)
-
-                if self.mqtt is not None and self.mqtt.is_connected():
-                    self.mqtt.publish(f"smartvr/telemetry/{uid}", json.dumps(packet), qos=0)
+                self.showPacket(packet)
 
             except (ValueError, KeyError, TypeError):
                 continue
 
         if len(self.buffer) > 16384:
             self.buffer = b""
+
+    def showPacket(self, packet):
+        uid = packet["uid"]
+        accel = packet["accel"]
+        gyro = packet["gyro"]
+
+        if not isinstance(uid, str) or len(accel) != 3 or len(gyro) != 3:
+            return
+
+        values = [uid, packet["sequence"], packet["timestamp_us"], *accel, *gyro]
+
+        if uid not in self.devices:
+            self.devices[uid] = self.table.rowCount()
+            self.table.insertRow(self.devices[uid])
+
+        for column, value in enumerate(values):
+            item = QTableWidgetItem(f"{value:.3f}" if isinstance(value, float) else str(value))
+            self.table.setItem(self.devices[uid], column, item)
+
+        if self.mqtt is not None and self.mqtt.is_connected():
+            self.mqtt.publish(f"smartvr/telemetry/{uid}", json.dumps(packet), qos=0)
 
     def toggleMqtt(self, enabled):
         if not enabled:
