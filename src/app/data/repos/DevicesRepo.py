@@ -1,5 +1,8 @@
-from data.repos.TableRepo import TableRepository
+import sqlite3
+from contextlib import closing
+from data.database import Database
 
-class DeviceRepository(TableRepository):
-    def __init__(self):
-        super().__init__("Device", createTime=("created_at",))
+class DeviceRepository:
+    def getAll(self) -> list[sqlite3.Row]:
+        with closing(Database.connect()) as connection:
+            return connection.execute("""SELECT id, name, type, hardware_uid, model, firmware_version FROM Device ORDER BY id""").fetchall()
