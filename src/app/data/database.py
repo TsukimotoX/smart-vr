@@ -2,7 +2,7 @@ import sqlite3
 import os
 
 class Database:
-    dbPath = "src/app/data/SmartVR.db"
+    dbPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "SmartVR.db")
 
     @staticmethod
     def connect() -> sqlite3.Connection:
