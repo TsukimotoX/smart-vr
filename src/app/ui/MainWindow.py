@@ -41,7 +41,7 @@ class MainWindow(QMainWindow):
             (Dashboard(deviceService, trackingService, sessionService), "Главная", "home.svg"),
             (Devices(deviceService), "Устройства", "devices.svg"),
             (Setups(deviceService, trackingService, sessionService), "Конфигурации", "setups.svg"),
-            (Sessions(), "Сессии", "sessions.svg"),
+            (Sessions(sessionService), "Сессии", "sessions.svg"),
             (Settings(), "Настройки", "settings.svg")
         ]
 

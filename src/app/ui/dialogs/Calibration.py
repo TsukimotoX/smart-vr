@@ -9,7 +9,8 @@ class Calibration(QDialog):
     def __init__(self, trackingService):
         super().__init__()
         self.trackingService = trackingService
-        self.poses = ["Опустите руки", "Вытяните руки вперёд","Разведите руки в стороны"]
+        self.poses = ["Опустите руки", "Вытяните руки вперёд", "Разведите руки в стороны"]
+        self.posesPath = Path(__file__).parent.parent.parent / "assets" / "poses"
 
         self.setWindowTitle("Калибровка")
         self.setFixedSize(450, 500)
@@ -19,9 +20,13 @@ class Calibration(QDialog):
         self.title.setObjectName("PageTitle")
         layout.addWidget(self.title)
 
-        self.instruction = QLabel(self.poses[0])
+        self.instruction = QLabel()
         self.instruction.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.instruction)
+
+        self.image = QLabel()
+        self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.image, 1)
 
         self.status = QLabel("Нажмите «Начать»")
         self.status.setWordWrap(True)
@@ -31,14 +36,20 @@ class Calibration(QDialog):
         self.progress.setRange(0, 100)
         layout.addWidget(self.progress)
 
-        layout.addStretch()
-
         self.startButton = QPushButton("Начать")
         self.startButton.setObjectName("Primary")
         self.startButton.clicked.connect(self.start)
         layout.addWidget(self.startButton)
 
         self.trackingService.calibrationChanged.connect(self.refresh)
+
+        self.showPose(0)
+
+    def showPose(self, step):
+        self.instruction.setText(self.poses[step])
+
+        pixmap = QPixmap(str(self.posesPath / f"{step}.svg"))
+        self.image.setPixmap(pixmap.scaled(240, 240, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
     def start(self):
         if self.trackingService.startCalibration():
@@ -50,9 +61,9 @@ class Calibration(QDialog):
             else: self.startButton.setEnabled(True)
             return
 
-        self.instruction.setText(self.poses[state["step"]])
+        self.showPose(state["step"])
 
-        self.status.setText(f'{state["message"]}\n Осталось: {state["remaining"]:.1f} сек.')
+        self.status.setText(f'{state["message"]}\nОсталось: {state["remaining"]:.1f} сек.')
         self.progress.setValue(int(state["progress"] * 100))
 
     def closeEvent(self, event):
