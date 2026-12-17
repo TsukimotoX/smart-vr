@@ -25,6 +25,7 @@ class DeviceService(QObject):
         serialService.disconnected.connect(self.handleDisconnect)
 
         self.timer = QTimer(self)
+
         self.timer.timeout.connect(self.refresh)
         self.timer.start(1000)
 
@@ -90,8 +91,10 @@ class DeviceService(QObject):
                     return False
 
         buttons = packet.get("buttons")
+
         if not isinstance(buttons, list) or len(buttons) != 2:
             return False
+
         if not all(isinstance(value, bool) for value in buttons):
             return False
 
@@ -108,6 +111,7 @@ class DeviceService(QObject):
             return self.registered[uid]["id"]
 
         name = name.strip()
+
         if not name:
             raise ValueError("Введите название устройства")
 
@@ -134,6 +138,7 @@ class DeviceService(QObject):
 
     def updateLastSeen(self, uid):
         now = time.monotonic()
+
         if now - self.lastSaved.get(uid, -10) < 5:
             return
 

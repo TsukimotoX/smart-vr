@@ -23,21 +23,27 @@ class MainWindow(QMainWindow):
         container = QWidget()
         container.setObjectName('Content')
         self.setCentralWidget(container)
+
         root = QHBoxLayout(container)
         root.setContentsMargins(14, 14, 14, 14)
         root.setSpacing(18)
+
         sidebar = QFrame()
         sidebar.setObjectName('Sidebar')
+
         side = QVBoxLayout(sidebar)
         side.setContentsMargins(9, 12, 9, 12)
         side.setSpacing(4)
+
         brand = QLabel('SmartVR')
         brand.setObjectName('Brand')
         brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
         side.addWidget(brand)
         root.addWidget(sidebar)
+
         self.pages = QStackedWidget()
         root.addWidget(self.pages, 1)
+
         self.navigation = QButtonGroup(self)
         self.navigation.setExclusive(True)
         sections = [
@@ -47,6 +53,7 @@ class MainWindow(QMainWindow):
             (Sessions(sessionService), 'Сессии', 'sessions.svg'),
             (Settings(serialService, integrationService, sessionService), 'Настройки', 'settings.svg')
         ]
+
         for index, (page, name, icon) in enumerate(sections):
             button = QToolButton()
             button.setText(name)
@@ -59,18 +66,23 @@ class MainWindow(QMainWindow):
             side.addWidget(button)
             self.navigation.addButton(button, index)
             self.pages.addWidget(page)
+
         self.navigation.idClicked.connect(self.pages.setCurrentIndex)
         self.navigation.button(0).setChecked(True)
         side.addStretch()
+
         self.usb = QLabel('USB: ожидание')
         self.usb.setObjectName('Muted')
         self.usb.setWordWrap(True)
         side.addWidget(self.usb)
+
         serialService.connectionChanged.connect(self.usbChanged)
         integrationService.errorOccurred.connect(self.showError)
+
         settings = QSettings('SmartVR', 'SmartVR')
         serialService.setPort(settings.value('serial/port', '', type=str))
         integrationService.setUDP(True, settings.value('udp/port', 9876, type=int))
+
         if settings.value('mqtt/enabled', False, type=bool):
             integrationService.startMQTT(settings.value('mqtt/host', 'localhost', type=str), settings.value('mqtt/port',1883,type=int))
 
@@ -84,5 +96,7 @@ class MainWindow(QMainWindow):
         if not self.sessionService.stop(aborted=True):
             QMessageBox.warning(self, 'Ошибка', 'Сессия не сохранена. Повторите завершение.')
             event.ignore()
+
             return
+
         event.accept()

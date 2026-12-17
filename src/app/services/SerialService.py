@@ -28,6 +28,7 @@ class SerialService(QObject):
 
         self.timer = QTimer(self)
         self.timer.setInterval(20)
+
         self.timer.timeout.connect(self.update)
 
     def start(self):
@@ -52,12 +53,14 @@ class SerialService(QObject):
 
         for port in self.getPorts():
             if self.manualPort:
-                if port.device != self.manualPort: continue
-            elif port.vid != 0x303A: 
+                if port.device != self.manualPort:
+                    continue
+            elif port.vid != 0x303A:
                 continue
 
             if now < self.checkedPorts.get(port.device, 0):
                 continue
+
             self.checkedPorts[port.device] = now + 5
 
             if self.openPort(port.device):
@@ -110,12 +113,14 @@ class SerialService(QObject):
             if now >= self.nextScan:
                 self.nextScan = now + 1
                 self.scanPorts()
+
             return
 
         try:
             self.readPackets()
         except (OSError, serial.SerialException):
             self.closePort()
+
             return
 
         if time.monotonic() - self.lastReceiver > 4:
@@ -140,24 +145,30 @@ class SerialService(QObject):
 
         try:
             packet = json.loads(payload)
+
             if not isinstance(packet, dict):
                 return
 
             uid = packet.get("uid", "")
+
             if not isinstance(uid, str):
                 return
+
             if not re.fullmatch(r"[0-9A-Fa-f]{12}", uid):
                 return
+
             packet["uid"] = uid.upper()
 
             if prefix == b"SMARTVR_RECEIVER":
                 self.lastReceiver = time.monotonic()
+
                 if not self.receiverReady:
                     self.receiverReady = True
                     self.connectionChanged.emit(self.port)
+
                 self.receiverReceived.emit(packet)
             elif self.receiverReady:
                 self.packetReceived.emit(packet)
-        
+
         except (ValueError, TypeError):
             return

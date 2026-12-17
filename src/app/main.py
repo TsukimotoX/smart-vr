@@ -22,7 +22,6 @@ def main():
     integrationService = IntegrationService(trackingService, sessionService)
     window = MainWindow(serialService, deviceService, trackingService, sessionService, integrationService)
 
-
     window.show()
     serialService.start()
     exitCode = app.exec()

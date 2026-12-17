@@ -4,7 +4,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QLabel, QPushButton, QProgressBar
 
-
 class Calibration(QDialog):
     def __init__(self, trackingService):
         super().__init__()
@@ -14,6 +13,7 @@ class Calibration(QDialog):
 
         self.setWindowTitle("Калибровка")
         self.setFixedSize(450, 500)
+
         layout = QVBoxLayout(self)
 
         self.title = QLabel("Калибровка контроллеров")
@@ -38,6 +38,7 @@ class Calibration(QDialog):
 
         self.startButton = QPushButton("Начать")
         self.startButton.setObjectName("Primary")
+
         self.startButton.clicked.connect(self.start)
         layout.addWidget(self.startButton)
 
@@ -57,8 +58,11 @@ class Calibration(QDialog):
 
     def refresh(self, state):
         if not state["active"]:
-            if state.get("completed"): self.accept()
-            else: self.startButton.setEnabled(True)
+            if state.get("completed"):
+                self.accept()
+            else:
+                self.startButton.setEnabled(True)
+
             return
 
         self.showPose(state["step"])

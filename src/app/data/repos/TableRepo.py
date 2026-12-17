@@ -13,6 +13,7 @@ class TableRepository:
     def getAll(self) -> list[sqlite3.Row]:
         with closing(Database.connect()) as connection:
             order = ", ".join(self.keys)
+
             return connection.execute(f"SELECT * FROM {self.table} ORDER BY {order}").fetchall()
 
     def create(self, values):
@@ -27,6 +28,7 @@ class TableRepository:
 
         with closing(Database.connect()) as connection, connection:
             cursor = connection.execute(f"INSERT INTO {self.table} ({columns}) VALUES ({placeholders})", tuple(values.values()))
+
             return cursor.lastrowid
 
     def update(self, record, values):

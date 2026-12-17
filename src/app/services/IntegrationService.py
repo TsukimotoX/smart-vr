@@ -31,6 +31,7 @@ class IntegrationService(QObject):
                 'imu_ready': frame['imu_ready'], 'calibrated': frame['calibrated'],
                 'reference_ready': frame['reference_ready']
             }
+
             try:
                 self.socket.sendto(json.dumps(message).encode('utf-8'), self.udpAddress)
             except BlockingIOError:
@@ -38,12 +39,14 @@ class IntegrationService(QObject):
             except OSError as error:
                 self.udpFailed = True
                 self.errorOccurred.emit(f'UDP: {error}')
+
         if self.mqtt is not None and self.mqtt.is_connected():
             self.mqtt.publish(f"smartvr/telemetry/{frame['uid']}", json.dumps(frame), qos=0)
 
     def setUDP(self, enabled, port=9876):
         if not 1 <= int(port) <= 65535:
             raise ValueError('Некорректный UDP-порт')
+
         self.udpEnabled = enabled
         self.udpAddress = ('127.0.0.1', int(port))
         self.udpFailed = False
@@ -51,17 +54,21 @@ class IntegrationService(QObject):
     def startMQTT(self, host, port=1883):
         self.stopMQTT()
         client = None
+
         try:
             import paho.mqtt.client as mqtt
             client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
             client.connect_async(host, int(port), 30)
             client.loop_start()
             self.mqtt = client
+
             return True
         except (ImportError, OSError, ValueError) as error:
             if client is not None:
                 client.loop_stop()
+
             self.errorOccurred.emit(f'MQTT: {error}')
+
             return False
 
     def stopMQTT(self):
@@ -73,14 +80,19 @@ class IntegrationService(QObject):
     def launchGodot(self, executable):
         if self.godotProcess is not None and self.godotProcess.poll() is None:
             return True
+
         try:
             path = Path(executable).resolve()
+
             if not path.is_file():
                 raise FileNotFoundError(f'Godot EXE не найден: {path}')
+
             self.godotProcess = subprocess.Popen([str(path)], cwd=str(path.parent))
+
             return True
         except (OSError, ValueError) as error:
             self.errorOccurred.emit(str(error))
+
             return False
 
     @Slot(int)
@@ -91,6 +103,7 @@ class IntegrationService(QObject):
                     self.godotProcess.terminate()
                 except OSError as error:
                     self.errorOccurred.emit(str(error))
+
             self.godotProcess = None
 
     def close(self):
