@@ -1,221 +1,99 @@
-import json
-import math
-import time
-import sqlite3
-from contextlib import closing
-from PySide6.QtCore import QTimer, QSettings
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QCheckBox, QTableWidget, QTableWidgetItem, QMessageBox
-from data.database import Database
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox
+
 
 class Dashboard(QWidget):
-    def __init__(self):
+    def __init__(self, deviceService, trackingService, sessionService):
         super().__init__()
+        self.deviceService = deviceService
+        self.trackingService = trackingService
+        self.sessionService = sessionService
+        self.packetCount = 0
 
         self.setObjectName("Dashboard")
-        self.connection = None
-        self.mqtt = None
-        self.buffer = b""
-        self.devices = {}
-        self.demoSequence = 0
-        self.demoStart = 0
-        self.settings = QSettings("SmartVR", "SmartVR")
-
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(self.objectName()))
 
-        self.summary = QLabel()
-        layout.addWidget(self.summary)
+        title = QLabel("Главная")
+        title.setObjectName("PageTitle")
+        layout.addWidget(title)
 
-        controls = QHBoxLayout()
-        layout.addLayout(controls)
+        stats = QHBoxLayout()
+        layout.addLayout(stats)
 
-        self.port = QComboBox()
-        self.port.setEditable(True)
-        controls.addWidget(self.port, 1)
+        self.deviceStat = QLabel("Устройства: 0 / 0")
+        self.calibrationStat = QLabel("Калибровка: 0 / 0")
+        self.packetStat = QLabel("Пакеты/с: 0")
 
-        refresh = QPushButton("Найти COM-порты")
-        refresh.clicked.connect(self.loadPorts)
-        controls.addWidget(refresh)
+        for label in [self.deviceStat, self.calibrationStat, self.packetStat]:
+            label.setObjectName("Stat")
+            stats.addWidget(label)
 
-        self.connectButton = QPushButton("Подключить USB")
-        self.connectButton.clicked.connect(self.toggleConnection)
-        controls.addWidget(self.connectButton)
+        self.setupLabel = QLabel("Конфигурация не выбрана")
+        layout.addWidget(self.setupLabel)
 
-        self.mqttEnabled = QCheckBox("Публиковать через MQTT")
-        self.mqttEnabled.toggled.connect(self.toggleMqtt)
-        layout.addWidget(self.mqttEnabled)
+        layout.addWidget(QLabel("Устройства"))
 
-        self.mqttStatus = QLabel("MQTT выключен")
-        layout.addWidget(self.mqttStatus)
-
-        self.demoEnabled = QCheckBox("Демонстрационные данные (симуляция, без устройства)")
-        self.demoEnabled.toggled.connect(self.toggleDemo)
-        layout.addWidget(self.demoEnabled)
-
-        self.status = QLabel("USB не подключён")
-        layout.addWidget(self.status)
-
-        self.table = QTableWidget(0, 9)
-        self.table.setHorizontalHeaderLabels(["UID", "Sequence", "Время (мкс)", "Ax", "Ay", "Az", "Gx", "Gy", "Gz"])
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(["Название", "Состояние", "IMU"])
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         layout.addWidget(self.table)
 
+        self.sessionButton = QPushButton("Начать сессию")
+        self.sessionButton.setObjectName("Primary")
+        self.sessionButton.setFixedHeight(60)
+        self.sessionButton.clicked.connect(self.toggleSession)
+        layout.addWidget(self.sessionButton)
+
+        self.deviceService.telemetryReceived.connect(self.countPacket)
+        self.sessionService.errorOccurred.connect(self.showError)
+
         self.timer = QTimer(self)
-        self.timer.timeout.connect(self.readPackets)
-        self.timer.start(30)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(1000)
 
-        QApplication.instance().aboutToQuit.connect(self.closeConnections)
+        self.refresh()
 
-        self.loadPorts()
-        self.loadSummary()
+    def countPacket(self, packet):
+        self.packetCount += 1
 
-    def showEvent(self, event):
-        super().showEvent(event)
-        self.loadSummary()
+    def refresh(self):
+        devices = self.deviceService.getDevices()
+        online = 0
+        self.table.setRowCount(len(devices))
 
-    def loadSummary(self):
-        try:
-            with closing(Database.connect()) as connection:
-                devices = connection.execute("SELECT COUNT(*) FROM Device").fetchone()[0]
-                setups = connection.execute("SELECT COUNT(*) FROM VRSetup").fetchone()[0]
-                sessions = connection.execute("SELECT COUNT(*) FROM Session").fetchone()[0]
-            self.summary.setText(f"Устройства: {devices} | Конфигурации: {setups} | Сессии: {sessions}")
-        except (sqlite3.Error, OSError) as error: self.summary.setText(str(error))
+        for row, device in enumerate(devices):
+            if device["online"]: online += 1
+            status = "Онлайн" if device["online"] else "Офлайн"
+            imu = "—"
+            if device["type"] == "CONTROLLER": imu = "Готов" if device["online"] and device["imu_ready"] else "Недоступен"
 
-    def loadPorts(self):
-        current = self.port.currentText() or self.settings.value("serial/port", "", type=str)
+            self.table.setItem(row, 0, QTableWidgetItem(device["name"]))
+            self.table.setItem(row, 1, QTableWidgetItem(status))
+            self.table.setItem(row, 2, QTableWidgetItem(imu))
 
-        try:
-            from serial.tools import list_ports
-            self.port.clear()
-            self.port.addItems([port.device for port in list_ports.comports()])
-            if current: self.port.setCurrentText(current)
-        except ImportError:
-            self.status.setText("Установите pyserial для USB-подключения.")
+        self.deviceStat.setText(f"Устройства: {online} / {len(devices)}")
+        
+        calibrated = len(self.trackingService.referenceReady)
+        total = len(self.trackingService.members)
+        self.calibrationStat.setText(f"Калибровка: {calibrated} / {total}")
 
-    def toggleConnection(self):
-        if self.connection is not None:
-            self.disconnectDevice()
-            return
+        self.packetStat.setText(f"Пакеты/с: {self.packetCount}")
+        self.packetCount = 0
 
-        try:
-            import serial
-            port = self.port.currentText().strip()
+        setupId = self.trackingService.setupId
+        if setupId is not None: self.setupLabel.setText(f"Активная конфигурация: #{setupId}")
+        else: self.setupLabel.setText("Конфигурация не выбрана")
 
-            if not port: raise ValueError("Выберите COM-порт приёмника.")
+        recording = self.sessionService.sessionId is not None
+        self.sessionButton.setEnabled(recording or total > 0)
+        self.sessionButton.setText("Завершить сессию" if recording else "Начать сессию")
 
-            self.connection = serial.Serial(port, 115200, timeout=0)
-            self.demoEnabled.setChecked(False)
-            self.settings.setValue("serial/port", port)
-            self.buffer = b""
-            self.devices.clear()
-            self.table.setRowCount(0)
-            self.status.setText(f"USB подключён: {port}")
-            self.connectButton.setText("Отключить USB")
-        except Exception as error:
-            QMessageBox.warning(self, "USB", str(error))
+    def toggleSession(self):
+        if self.sessionService.sessionId is None:
+            self.sessionService.start(self.trackingService.setupId)
+        else:
+            self.sessionService.stop()
 
-    def disconnectDevice(self):
-        if self.connection is not None:
-            self.connection.close()
-            self.connection = None
-
-        self.buffer = b""
-        self.connectButton.setText("Подключить USB")
-        self.status.setText("USB не подключён")
-
-    def toggleDemo(self, enabled):
-        if enabled:
-            self.disconnectDevice()
-            self.devices.clear()
-            self.table.setRowCount(0)
-            self.demoSequence = 0
-            self.demoStart = time.monotonic_ns()
-            self.status.setText("ДЕМО: искусственные данные, не показания BMI160")
-        elif self.connection is None: self.status.setText("USB не подключён")
-
-    def readPackets(self):
-        if self.mqtt is not None: self.mqttStatus.setText("MQTT подключён" if self.mqtt.is_connected() else "MQTT: ожидание брокера")
-        else: self.mqttStatus.setText("MQTT выключен")
-
-        if self.demoEnabled.isChecked():
-            elapsed = (time.monotonic_ns() - self.demoStart) // 1000
-            phase = elapsed / 1000000
-            self.showPacket({
-                "uid": "DEMO-IMU",
-                "sequence": self.demoSequence,
-                "timestamp_us": elapsed,
-                "accel": [math.sin(phase), 0.0, 9.80665],
-                "gyro": [0.0, math.cos(phase) * 0.2, 0.0],
-                "simulated": True
-            })
-            self.demoSequence += 1
-            return
-
-        if self.connection is None: return
-
-        try: self.buffer += self.connection.read(min(self.connection.in_waiting, 8192))
-        except (OSError, ValueError) as error:
-            self.disconnectDevice()
-            self.status.setText(f"Ошибка USB: {error}")
-            return
-
-        while b"\n" in self.buffer:
-            line, self.buffer = self.buffer.split(b"\n", 1)
-
-            if not line.startswith(b"SMARTVR "): continue
-
-            try:
-                packet = json.loads(line[len(b"SMARTVR "):])
-                self.showPacket(packet)
-
-            except (ValueError, KeyError, TypeError): continue
-
-        if len(self.buffer) > 16384: self.buffer = b""
-
-    def showPacket(self, packet):
-        uid = packet["uid"]
-        accel = packet["accel"]
-        gyro = packet["gyro"]
-
-        if not isinstance(uid, str) or len(accel) != 3 or len(gyro) != 3: return
-        values = [uid, packet["sequence"], packet["timestamp_us"], *accel, *gyro]
-
-        if uid not in self.devices:
-            self.devices[uid] = self.table.rowCount()
-            self.table.insertRow(self.devices[uid])
-
-        for column, value in enumerate(values):
-            item = QTableWidgetItem(f"{value:.3f}" if isinstance(value, float) else str(value))
-            self.table.setItem(self.devices[uid], column, item)
-
-        if self.mqtt is not None and self.mqtt.is_connected():
-            self.mqtt.publish(f"smartvr/telemetry/{uid}", json.dumps(packet), qos=0)
-
-    def toggleMqtt(self, enabled):
-        if not enabled:
-            self.stopMqtt()
-            return
-
-        try:
-            import paho.mqtt.client as mqtt
-
-            self.mqtt = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-            host = self.settings.value("mqtt/host", "localhost", type=str)
-            port = self.settings.value("mqtt/port", 1883, type=int)
-            self.mqtt.connect_async(host, port, 30)
-            self.mqtt.loop_start()
-        except Exception as error:
-            self.stopMqtt()
-            self.mqttEnabled.setChecked(False)
-            QMessageBox.warning(self, "MQTT", str(error))
-
-    def stopMqtt(self):
-        if self.mqtt is not None:
-            self.mqtt.disconnect()
-            self.mqtt.loop_stop()
-            self.mqtt = None
-
-    def closeConnections(self):
-        self.disconnectDevice()
-        self.stopMqtt()
+    def showError(self, message):
+        QMessageBox.warning(self, "Ошибка сессии", message)
