@@ -23,13 +23,13 @@
                     <mxGeometry height="80.5813953488372" width="219.99999999999997" y="28.13953488372093" as="geometry"/>
                 </mxCell>
                 <mxCell id="r17Tln1i4wpuDnechW05-11" parent="1" style="group;" value="" vertex="1">
-                    <mxGeometry height="140" width="190" x="1060" y="65" as="geometry"/>
+                    <mxGeometry height="121.36" width="190" x="1060" y="65" as="geometry"/>
                 </mxCell>
                 <mxCell id="r17Tln1i4wpuDnechW05-12" parent="r17Tln1i4wpuDnechW05-11" style="rounded=0;whiteSpace=wrap;html=0;align=center;verticalAlign=middle;fontStyle=1;fontSize=15;fontColor=#111111;fillColor=#DCCFFF;strokeColor=#8B5CF6;strokeWidth=3;" value="VRSetup" vertex="1">
-                    <mxGeometry height="32.25130890052356" width="190" as="geometry"/>
+                    <mxGeometry height="27.957277486910996" width="190" as="geometry"/>
                 </mxCell>
                 <mxCell id="r17Tln1i4wpuDnechW05-13" parent="r17Tln1i4wpuDnechW05-11" style="rounded=0;whiteSpace=wrap;html=0;align=left;verticalAlign=top;spacingLeft=8;spacingTop=7;fontSize=12;fontColor=#111111;fillColor=#FAFAFA;strokeColor=#8B5CF6;strokeWidth=3;" value="+ id: INTEGER {PK}&#xa;+ name: TEXT&#xa;+ description: TEXT [0..1]&#xa;+ created_at: INTEGER&#xa;+ updated_at: INTEGER" vertex="1">
-                    <mxGeometry height="107.01570680628272" width="190" y="32.25130890052356" as="geometry"/>
+                    <mxGeometry height="92.76732984293194" width="190" y="27.957277486910996" as="geometry"/>
                 </mxCell>
                 <mxCell id="r17Tln1i4wpuDnechW05-15" parent="1" style="group;" value="" vertex="1">
                     <mxGeometry height="160" width="200" x="880" y="665" as="geometry"/>

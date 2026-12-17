@@ -4,7 +4,6 @@ from contextlib import closing
 from data.database import Database
 
 class TableRepository:
-    # Названия таблиц, полей и ключей задаются в коде приложения, не пользователем.
     def __init__(self, table, keys=("id",), createTime=(), updateTime=()):
         self.table = table
         self.keys = keys
@@ -27,10 +26,7 @@ class TableRepository:
         placeholders = ", ".join("?" for _ in values)
 
         with closing(Database.connect()) as connection, connection:
-            cursor = connection.execute(
-                f"INSERT INTO {self.table} ({columns}) VALUES ({placeholders})",
-                tuple(values.values())
-            )
+            cursor = connection.execute(f"INSERT INTO {self.table} ({columns}) VALUES ({placeholders})", tuple(values.values()))
             return cursor.lastrowid
 
     def update(self, record, values):
@@ -43,16 +39,10 @@ class TableRepository:
         condition = " AND ".join(f"{key} = ?" for key in self.keys)
 
         with closing(Database.connect()) as connection, connection:
-            connection.execute(
-                f"UPDATE {self.table} SET {columns} WHERE {condition}",
-                tuple(values.values()) + tuple(record[key] for key in self.keys)
-            )
+            connection.execute(f"UPDATE {self.table} SET {columns} WHERE {condition}", tuple(values.values()) + tuple(record[key] for key in self.keys))
 
     def delete(self, record):
         condition = " AND ".join(f"{key} = ?" for key in self.keys)
 
         with closing(Database.connect()) as connection, connection:
-            connection.execute(
-                f"DELETE FROM {self.table} WHERE {condition}",
-                tuple(record[key] for key in self.keys)
-            )
+            connection.execute(f"DELETE FROM {self.table} WHERE {condition}",tuple(record[key] for key in self.keys))

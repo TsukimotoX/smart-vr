@@ -4,10 +4,7 @@ import time
 import sqlite3
 from contextlib import closing
 from PySide6.QtCore import QTimer, QSettings
-from PySide6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox,
-    QPushButton, QCheckBox, QTableWidget, QTableWidgetItem, QMessageBox
-)
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton, QCheckBox, QTableWidget, QTableWidgetItem, QMessageBox
 from data.database import Database
 
 class Dashboard(QWidget):
@@ -59,12 +56,9 @@ class Dashboard(QWidget):
         layout.addWidget(self.status)
 
         self.table = QTableWidget(0, 9)
-        self.table.setHorizontalHeaderLabels([
-            "UID", "Sequence", "Время (мкс)", "Ax", "Ay", "Az", "Gx", "Gy", "Gz"
-        ])
+        self.table.setHorizontalHeaderLabels(["UID", "Sequence", "Время (мкс)", "Ax", "Ay", "Az", "Gx", "Gy", "Gz"])
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         layout.addWidget(self.table)
-        layout.addWidget(QLabel("Ускорение: м/с²; угловая скорость: рад/с. Данные IMU без вычисления позиции."))
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.readPackets)
@@ -86,8 +80,7 @@ class Dashboard(QWidget):
                 setups = connection.execute("SELECT COUNT(*) FROM VRSetup").fetchone()[0]
                 sessions = connection.execute("SELECT COUNT(*) FROM Session").fetchone()[0]
             self.summary.setText(f"Устройства: {devices} | Конфигурации: {setups} | Сессии: {sessions}")
-        except (sqlite3.Error, OSError) as error:
-            self.summary.setText(str(error))
+        except (sqlite3.Error, OSError) as error: self.summary.setText(str(error))
 
     def loadPorts(self):
         current = self.port.currentText() or self.settings.value("serial/port", "", type=str)
@@ -96,8 +89,7 @@ class Dashboard(QWidget):
             from serial.tools import list_ports
             self.port.clear()
             self.port.addItems([port.device for port in list_ports.comports()])
-            if current:
-                self.port.setCurrentText(current)
+            if current: self.port.setCurrentText(current)
         except ImportError:
             self.status.setText("Установите pyserial для USB-подключения.")
 
@@ -110,8 +102,7 @@ class Dashboard(QWidget):
             import serial
             port = self.port.currentText().strip()
 
-            if not port:
-                raise ValueError("Выберите COM-порт приёмника.")
+            if not port: raise ValueError("Выберите COM-порт приёмника.")
 
             self.connection = serial.Serial(port, 115200, timeout=0)
             self.demoEnabled.setChecked(False)
@@ -141,14 +132,11 @@ class Dashboard(QWidget):
             self.demoSequence = 0
             self.demoStart = time.monotonic_ns()
             self.status.setText("ДЕМО: искусственные данные, не показания BMI160")
-        elif self.connection is None:
-            self.status.setText("USB не подключён")
+        elif self.connection is None: self.status.setText("USB не подключён")
 
     def readPackets(self):
-        if self.mqtt is not None:
-            self.mqttStatus.setText("MQTT подключён" if self.mqtt.is_connected() else "MQTT: ожидание брокера")
-        else:
-            self.mqttStatus.setText("MQTT выключен")
+        if self.mqtt is not None: self.mqttStatus.setText("MQTT подключён" if self.mqtt.is_connected() else "MQTT: ожидание брокера")
+        else: self.mqttStatus.setText("MQTT выключен")
 
         if self.demoEnabled.isChecked():
             elapsed = (time.monotonic_ns() - self.demoStart) // 1000
@@ -164,11 +152,9 @@ class Dashboard(QWidget):
             self.demoSequence += 1
             return
 
-        if self.connection is None:
-            return
+        if self.connection is None: return
 
-        try:
-            self.buffer += self.connection.read(min(self.connection.in_waiting, 8192))
+        try: self.buffer += self.connection.read(min(self.connection.in_waiting, 8192))
         except (OSError, ValueError) as error:
             self.disconnectDevice()
             self.status.setText(f"Ошибка USB: {error}")
@@ -177,27 +163,22 @@ class Dashboard(QWidget):
         while b"\n" in self.buffer:
             line, self.buffer = self.buffer.split(b"\n", 1)
 
-            if not line.startswith(b"SMARTVR "):
-                continue
+            if not line.startswith(b"SMARTVR "): continue
 
             try:
                 packet = json.loads(line[len(b"SMARTVR "):])
                 self.showPacket(packet)
 
-            except (ValueError, KeyError, TypeError):
-                continue
+            except (ValueError, KeyError, TypeError): continue
 
-        if len(self.buffer) > 16384:
-            self.buffer = b""
+        if len(self.buffer) > 16384: self.buffer = b""
 
     def showPacket(self, packet):
         uid = packet["uid"]
         accel = packet["accel"]
         gyro = packet["gyro"]
 
-        if not isinstance(uid, str) or len(accel) != 3 or len(gyro) != 3:
-            return
-
+        if not isinstance(uid, str) or len(accel) != 3 or len(gyro) != 3: return
         values = [uid, packet["sequence"], packet["timestamp_us"], *accel, *gyro]
 
         if uid not in self.devices:

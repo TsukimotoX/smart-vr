@@ -1,0 +1,75 @@
+QWidget {
+    font-family: "Segoe UI";
+    font-size: 14px;
+    color: #23332B;
+    background: #F6F8F6;
+}
+QLabel { background: transparent; }
+QLabel#PageTitle { font-size: 28px; font-weight: 600; }
+QLabel#Stat {
+    background: #FFFFFF;
+    border: 1px solid #DFE6E1;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 600;
+}
+QFrame#Panel {
+    background: #FFFFFF;
+    border: 1px solid #DFE6E1;
+    border-radius: 8px;
+}
+QPushButton, QToolButton {
+    background: #FFFFFF;
+    border: 1px solid #DFE6E1;
+    border-radius: 6px;
+    padding: 9px 14px;
+}
+QPushButton:hover, QToolButton:hover { background: #E5F3EA; }
+QPushButton#Primary {
+    background: #18865A;
+    border: none;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+}
+QPushButton#Primary:hover { background: #11754B; }
+QPushButton:disabled, QPushButton#Primary:disabled, QToolButton:disabled {
+    background: #E6EAE7;
+    color: #929B95;
+}
+QToolButton#Navigation { padding: 4px; font-size: 12px; }
+QToolButton#Navigation:checked {
+    background: #E5F3EA;
+    border: 1px solid #18865A;
+    color: #18865A;
+    font-weight: 600;
+}
+QLineEdit, QComboBox, QSpinBox {
+    background: white;
+    border: 1px solid #DFE6E1;
+    border-radius: 5px;
+    padding: 7px;
+    min-height: 20px;
+}
+QTableWidget {
+    background: white;
+    border: 1px solid #DFE6E1;
+    border-radius: 6px;
+    gridline-color: #E7ECE8;
+    selection-background-color: #E5F3EA;
+    selection-color: #23332B;
+}
+QHeaderView::section {
+    background: #EDF3EF;
+    border: none;
+    border-bottom: 1px solid #DFE6E1;
+    padding: 8px;
+    font-weight: 600;
+}
+QTabWidget::pane { border: 1px solid #DFE6E1; background: white; }
+QTabBar::tab { background: #EDF3EF; padding: 10px 14px; }
+QTabBar::tab:selected { background: white; color: #18865A; }
+QProgressBar { border: 1px solid #DFE6E1; border-radius: 5px; text-align: center; }
+QProgressBar::chunk { background: #18865A; border-radius: 4px; }
+QStatusBar { color: #52675A; }

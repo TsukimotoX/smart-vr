@@ -1,5 +1,5 @@
 from data.repos.DevicesRepo import DeviceRepository
-from ui.pages.RecordPage import RecordPage
+from app.ui.dialogs.RecordPage import RecordPage
 
 class Devices(RecordPage):
     def __init__(self):

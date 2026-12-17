@@ -1,19 +1,24 @@
 #pragma once
 
-#include <stdint.h>
+#include <cstdint>
+#include <cstddef>
 
-static constexpr uint32_t PACKET_MAGIC = 0x53565231;
-static constexpr uint8_t RADIO_CHANNEL = 1;
+struct Packet {
+    uint32_t signature = 0x53565231; // "SVR1"
+    uint8_t version = 1;
+    char firmwareVersion[16] = "0.1.0";
+    bool imuReady = false;
 
-#pragma pack(push, 1)
-struct Packet
-{
-    uint32_t magic;
-    uint32_t sequence;
-    uint64_t timestampUs;
-    int16_t accel[3];
-    int16_t gyro[3];
+    uint32_t sequence = 0;
+    uint64_t timestampUs = 0;
+
+    int16_t accel[3] = {};
+    int16_t gyro[3] = {};
+
+    bool buttons[2] = {};
 };
-#pragma pack(pop)
 
-static_assert(sizeof(Packet) == 28, "Unexpected SmartVR packet size");
+// проверка чтобы размер был байтов при компиляции точный
+static_assert(sizeof(Packet) == 56);
+static_assert(offsetof(Packet, accel) == 40);
+static_assert(offsetof(Packet, firmwareVersion) == 5);

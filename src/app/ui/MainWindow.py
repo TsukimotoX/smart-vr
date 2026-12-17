@@ -2,7 +2,7 @@ from PySide6.QtWidgets import QMainWindow, QStackedWidget, QHBoxLayout, QVBoxLay
 from ui.pages.Dashboard import Dashboard
 from ui.pages.Devices import Devices
 from ui.pages.Setups import Setups
-from ui.pages.Calibration import Calibration
+from app.ui.dialogs.Calibration import Calibration
 from ui.pages.Sessions import Sessions
 from ui.pages.Settings import Settings
 

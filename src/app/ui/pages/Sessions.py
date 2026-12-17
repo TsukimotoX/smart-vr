@@ -1,6 +1,6 @@
 from data.repos.TableRepo import TableRepository
 from data.repos.SessionsRepo import SessionRepository
-from ui.pages.RecordPage import RecordPage, RecordTabs
+from app.ui.dialogs.RecordPage import RecordPage, RecordTabs
 
 class Sessions(RecordTabs):
     def __init__(self):
@@ -23,12 +23,5 @@ class Sessions(RecordTabs):
             )
         ])
 
-        events = RecordPage("События", TableRepository("InputEvent"), [
-            (field, field) for field in (
-                "id", "session_id", "device_id", "timestamp_us", "control_code", "event_type", "value"
-            )
-        ])
-
-        super().__init__("Sessions", [
-            ("Сессии", sessions), ("Телеметрия", telemetry), ("События", events)
-        ])
+        events = RecordPage("События", TableRepository("InputEvent"), [(field, field) for field in ("id", "session_id", "device_id", "timestamp_us", "control_code", "event_type", "value")])
+        super().__init__("Sessions", [("Сессии", sessions), ("Телеметрия", telemetry), ("События", events)])

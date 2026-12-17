@@ -1,5 +1,5 @@
 from data.repos.TableRepo import TableRepository
-from ui.pages.RecordPage import RecordPage, RecordTabs
+from app.ui.dialogs.RecordPage import RecordPage, RecordTabs
 
 class Setups(RecordTabs):
     def __init__(self):
@@ -21,18 +21,7 @@ class Setups(RecordTabs):
             ("channel", "Канал", "int?", 1)
         ]
 
-        setups = RecordPage("Конфигурации", TableRepository(
-            "VRSetup", createTime=("created_at", "updated_at"), updateTime=("updated_at",)
-        ), [("id", "ID"), ("name", "Название"), ("description", "Описание")], setupFields)
-
-        devices = RecordPage("Устройства конфигурации", TableRepository(
-            "SetupDevice", keys=("setup_id", "device_id")
-        ), [(name, label) for name, label, kind, default in deviceFields], deviceFields)
-
-        pairings = RecordPage("Радиосопряжения (записи БД)", TableRepository(
-            "RadioPairing", createTime=("paired_at",)
-        ), [("id", "ID")] + [(name, label) for name, label, kind, default in pairingFields], pairingFields)
-
-        super().__init__("Setups", [
-            ("Конфигурации", setups), ("Состав", devices), ("Сопряжения", pairings)
-        ])
+        setups = RecordPage("Конфигурации", TableRepository("VRSetup", createTime=("created_at", "updated_at"), updateTime=("updated_at",)), [("id", "ID"), ("name", "Название"), ("description", "Описание")], setupFields)
+        devices = RecordPage("Устройства конфигурации", TableRepository("SetupDevice", keys=("setup_id", "device_id")), [(name, label) for name, label, kind, default in deviceFields], deviceFields)
+        pairings = RecordPage("Радиосопряжения (записи БД)", TableRepository("RadioPairing", createTime=("paired_at")), [("id", "ID")] + [(name, label) for name, label, kind, default in pairingFields], pairingFields)
+        super().__init__("Setups", [("Конфигурации", setups), ("Состав", devices), ("Сопряжения", pairings)])

@@ -26,7 +26,7 @@ class Settings(QWidget):
         button.clicked.connect(self.saveSettings)
         layout.addWidget(button)
 
-        layout.addWidget(QLabel("MQTT необязателен. USB-приёмник работает и без брокера."))
+        layout.addWidget(QLabel("*USB-приёмник работает и без брокера, не имею понятия что делать с MQTT мне."))
         layout.addStretch()
 
     def saveSettings(self):
